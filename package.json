@@ -1,0 +1,23 @@
+{
+  "name": "wt2-7-sagyngali",
+  "version": "1.0.0",
+  "description": "Variant 7 - Movie and TV Watchlist",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ramazan-SE-2524/wt2-7-sagyngali.git"
+  },
+  "keywords": [],
+  "author": "Ramazan Sagyngali",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Ramazan-SE-2524/wt2-7-sagyngali/issues"
+  },
+  "homepage": "https://github.com/Ramazan-SE-2524/wt2-7-sagyngali#readme"
+}
