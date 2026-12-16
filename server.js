@@ -2,7 +2,10 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const { sendHtml, sendJson } = require("./lib/http-utils");
+const { sendHtml, sendJson, parseQuery } = require("./lib/http-utils");
+const { validateInput } = require("./lib/validate");
+const { calculateBingeTime } = require("./lib/calculator");
+const storage = require("./lib/storage");
 
 const PORT = process.env.PORT || 3000;
 
@@ -76,11 +79,68 @@ async function handleRequest(req, res) {
     );
   }
 
+  if (pathname === "/api/calculate") {
+    if (req.method !== "GET") {
+      return methodNotAllowed(res, "GET");
+    }
+
+    const query = parseQuery(req);
+    const check = validateInput(query);
+
+    if (!check.ok) {
+      return sendJson(res, 400, {
+        error: "ValidationError",
+        details: check.errors,
+      });
+    }
+    ``;
+
+    const result = calculateBingeTime(check.values);
+    const record = await storage.addRecord(check.values, result);
+
+    return sendJson(res, 200, {
+      input: check.values,
+      result: result,
+      calculatedAt: record.createdAt,
+    });
+  }
+
+  if (pathname === "/api/history") {
+    if (req.method === "GET") {
+      let limit = 20;
+      const query = parseQuery(req);
+
+      if (query.limit !== undefined) {
+        limit = Number(query.limit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+          return sendJson(res, 400, {
+            error: "ValidationError",
+            details: {
+              limit: "Limit must be a whole number between 1 and 100",
+            },
+          });
+        }
+      }
+
+      const history = await storage.getHistory(limit);
+      return sendJson(res, 200, history);
+    }
+
+    if (req.method === "DELETE") {
+      await storage.clearHistory();
+      res.statusCode = 204;
+      return res.end();
+    }
+
+    return methodNotAllowed(res, "GET, DELETE");
+  }
+
   if (pathname.startsWith("/api/")) {
     return sendJson(res, 404, { error: "NotFound" });
   }
   return sendHtml(res, 404, "<h1>404 - Page not found</h1>" + FOOTER);
 }
+
 const server = http.createServer(async (req, res) => {
   logRequest(req, res);
   try {
