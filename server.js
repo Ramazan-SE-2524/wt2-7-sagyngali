@@ -2,7 +2,12 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const { sendHtml, sendJson, parseQuery } = require("./lib/http-utils");
+const {
+  sendHtml,
+  sendJson,
+  parseQuery,
+  readBody,
+} = require("./lib/http-utils");
 const { validateInput } = require("./lib/validate");
 const { calculateBingeTime } = require("./lib/calculator");
 const storage = require("./lib/storage");
@@ -33,6 +38,174 @@ function logRequest(req, res) {
         "ms",
     );
   });
+}
+
+// Защита от HTML внутри введённого текста: "<" превращается в "&lt;" и т.д.
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+// Начало и конец HTML-страницы (одинаковые для всех страниц)
+function pageStart(title) {
+  return (
+    "<!doctype html>" +
+    '<html lang="en">' +
+    "<head>" +
+    '<meta charset="UTF-8" />' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0" />' +
+    "<title>" +
+    title +
+    "</title>" +
+    '<link rel="stylesheet" href="/style.css" />' +
+    "</head>" +
+    "<body><main>"
+  );
+}
+
+function pageEnd() {
+  return "</main>" + FOOTER + "</body></html>";
+}
+
+// Одно поле формы: подпись, поле ввода и текст ошибки (если есть)
+function fieldHtml(name, label, attributes, values, errors) {
+  let value = "";
+  if (values[name] !== undefined) {
+    value = escapeHtml(values[name]);
+  }
+
+  let html =
+    '<label for="' +
+    name +
+    '">' +
+    label +
+    "</label>" +
+    '<input id="' +
+    name +
+    '" name="' +
+    name +
+    '" ' +
+    attributes +
+    ' value="' +
+    value +
+    '" required />';
+
+  if (errors[name]) {
+    html += '<p class="error">' + escapeHtml(errors[name]) + "</p>";
+  }
+  return html;
+}
+
+// Страница с формой и ошибками (ответ 400). Введённые значения остаются в полях
+function formPageHtml(values, errors) {
+  return (
+    pageStart("Binge Time Calculator") +
+    "<h1>Binge Time Calculator</h1>" +
+    '<p class="error">Please fix the errors below.</p>' +
+    '<form method="POST" action="/calculate">' +
+    fieldHtml(
+      "episodes",
+      "Number of episodes",
+      'type="number" min="1" max="5000" step="1"',
+      values,
+      errors,
+    ) +
+    fieldHtml(
+      "episodeLength",
+      "Episode length (minutes)",
+      'type="number" min="1" max="600" step="1"',
+      values,
+      errors,
+    ) +
+    fieldHtml(
+      "hoursPerDay",
+      "Hours per day",
+      'type="number" min="0.5" max="24" step="0.5"',
+      values,
+      errors,
+    ) +
+    fieldHtml("startDate", "Start date", 'type="date"', values, errors) +
+    '<button type="submit">Calculate</button>' +
+    "</form>" +
+    pageEnd()
+  );
+}
+
+// Страница с результатом и последними 10 расчётами
+function resultPageHtml(input, result, history) {
+  // "long run" -> "category-long-run" (класс для цвета в style.css)
+  const categoryClass = "category-" + result.category.replace(" ", "-");
+
+  let rows = "";
+  for (const item of history) {
+    rows +=
+      "<tr>" +
+      "<td>" +
+      item.createdAt.slice(0, 10) +
+      "</td>" +
+      "<td>" +
+      item.input.episodes +
+      " x " +
+      item.input.episodeLength +
+      " min</td>" +
+      "<td>" +
+      item.result.totalTime +
+      "</td>" +
+      "<td>" +
+      item.result.daysNeeded +
+      "</td>" +
+      "<td>" +
+      item.result.category +
+      "</td>" +
+      "</tr>";
+  }
+
+  return (
+    pageStart("Result") +
+    "<h1>Result</h1>" +
+    "<h2>Your input</h2>" +
+    "<ul>" +
+    "<li>Episodes: " +
+    input.episodes +
+    "</li>" +
+    "<li>Episode length: " +
+    input.episodeLength +
+    " min</li>" +
+    "<li>Hours per day: " +
+    input.hoursPerDay +
+    "</li>" +
+    "<li>Start date: " +
+    input.startDate +
+    "</li>" +
+    "</ul>" +
+    "<h2>Result</h2>" +
+    "<ul>" +
+    "<li>Total watch time: " +
+    result.totalTime +
+    "</li>" +
+    "<li>Days needed: " +
+    result.daysNeeded +
+    "</li>" +
+    "<li>Finish date: " +
+    result.finishDate +
+    "</li>" +
+    "</ul>" +
+    '<p class="category ' +
+    categoryClass +
+    '">Category: ' +
+    result.category +
+    "</p>" +
+    '<p><a href="/">Calculate again</a></p>' +
+    "<h2>Last 10 calculations</h2>" +
+    "<table>" +
+    "<tr><th>Date</th><th>Show</th><th>Time</th><th>Days</th><th>Category</th></tr>" +
+    rows +
+    "</table>" +
+    pageEnd()
+  );
 }
 
 async function handleRequest(req, res) {
@@ -77,6 +250,44 @@ async function handleRequest(req, res) {
         '<p><a href="/">Back to calculator</a></p>' +
         FOOTER,
     );
+  }
+
+  if (pathname === "/calculate") {
+    if (req.method !== "POST") {
+      return methodNotAllowed(res, "POST");
+    }
+
+    // Читаем данные формы. Больше 10 KB -> ответ 413
+    let data;
+    try {
+      data = await readBody(req);
+    } catch (error) {
+      if (error.message === "TOO_LARGE") {
+        return sendHtml(
+          res,
+          413,
+          pageStart("Too large") +
+            "<h1>413 - Request body is too large</h1>" +
+            "<p>The form data must be smaller than 10 KB.</p>" +
+            '<p><a href="/">Back to calculator</a></p>' +
+            pageEnd(),
+        );
+      }
+      throw error;
+    }
+
+    // Проверяем. Есть ошибки -> форма с ошибками и введёнными значениями (400)
+    const check = validateInput(data);
+    if (!check.ok) {
+      return sendHtml(res, 400, formPageHtml(data, check.errors));
+    }
+
+    // Считаем, сохраняем, показываем результат
+    const result = calculateBingeTime(check.values);
+    await storage.addRecord(check.values, result);
+    const history = await storage.getHistory(10);
+
+    return sendHtml(res, 200, resultPageHtml(check.values, result, history));
   }
 
   if (pathname === "/api/calculate") {
