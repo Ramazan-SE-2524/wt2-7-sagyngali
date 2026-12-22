@@ -19,5 +19,9 @@
   "bugs": {
     "url": "https://github.com/Ramazan-SE-2524/wt2-7-sagyngali/issues"
   },
-  "homepage": "https://github.com/Ramazan-SE-2524/wt2-7-sagyngali#readme"
+  "homepage": "https://github.com/Ramazan-SE-2524/wt2-7-sagyngali#readme",
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^5.3.0"
+  }
 }
