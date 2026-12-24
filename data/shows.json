@@ -1,0 +1,90 @@
+[
+  {
+    "id": "bebf8a52-4023-42f5-837f-30fb84a61ca1",
+    "title": "Breaking Bad",
+    "type": "series",
+    "year": 2008,
+    "genres": ["crime", "drama"],
+    "status": "done",
+    "rating": 10,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "0d88b271-85f2-4f3a-aaa7-ec6c0418b99f",
+    "title": "Interstellar",
+    "type": "movie",
+    "year": 2014,
+    "genres": ["sci-fi", "drama"],
+    "status": "done",
+    "rating": 9,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "9c88c18d-845f-4e64-87d9-7dd19fb4334b",
+    "title": "Stranger Things",
+    "type": "series",
+    "year": 2016,
+    "genres": ["sci-fi", "horror"],
+    "status": "watching",
+    "rating": 8,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "b2dd0326-d402-4848-89a7-c46bf5d61204",
+    "title": "Inception",
+    "type": "movie",
+    "year": 2010,
+    "genres": ["sci-fi", "thriller"],
+    "status": "done",
+    "rating": 9,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "92b9cad5-1497-443f-a577-9d0edb100bef",
+    "title": "The Office",
+    "type": "series",
+    "year": 2005,
+    "genres": ["comedy"],
+    "status": "watching",
+    "rating": null,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "e09b454e-e323-4324-859f-ef763e423bb5",
+    "title": "Dune",
+    "type": "movie",
+    "year": 2021,
+    "genres": ["sci-fi", "adventure"],
+    "status": "plan",
+    "rating": null,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "428de4d1-dac4-4080-8a7f-d688cc3ce84e",
+    "title": "Dark",
+    "type": "series",
+    "year": 2017,
+    "genres": ["sci-fi", "thriller"],
+    "status": "dropped",
+    "rating": 6,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  },
+  {
+    "id": "8ddc493a-8d3e-4e93-839c-522435ceb1b1",
+    "title": "Student Film by Ramazan Sagyngali",
+    "type": "movie",
+    "year": 2026,
+    "genres": ["documentary"],
+    "status": "plan",
+    "rating": null,
+    "createdAt": "2026-12-22T09:00:00.000Z",
+    "updatedAt": "2026-12-22T09:00:00.000Z"
+  }
+]
