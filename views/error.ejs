@@ -1,0 +1,12 @@
+<%- include("partials/header") %>
+
+<h1><%= status %></h1>
+<p><%= message %></p>
+
+<% for (const text of Object.values(errors)) { %>
+<p class="error"><%= text %></p>
+<% } %>
+
+<p><a href="/shows">Back to shows</a></p>
+
+<%- include("partials/footer") %>
