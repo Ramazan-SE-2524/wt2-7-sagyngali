@@ -5,7 +5,7 @@ body {
 }
 
 main {
-  max-width: 480px;
+  max-width: 800px;
   margin: 20px auto;
   padding: 20px;
   background: white;
@@ -72,4 +72,69 @@ td {
   border: 1px solid #ddd;
   padding: 6px;
   text-align: left;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 16px 20px;
+  background: #1f2937;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+}
+
+select {
+  width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.button {
+  display: inline-block;
+  padding: 8px 16px;
+  background: #1f2937;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.danger {
+  width: auto;
+  margin-top: 0;
+  background: #b00020;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+}
+
+.message {
+  padding: 10px;
+  background: #d4f5d4;
+  color: #1b5e20;
+  border-radius: 6px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 12px;
+  align-items: end;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+td:first-child,
+h1 {
+  overflow-wrap: anywhere;
+}
+
+.table-wrapper table {
+  min-width: 560px;
 }
