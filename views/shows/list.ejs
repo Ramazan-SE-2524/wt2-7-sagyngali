@@ -1,0 +1,57 @@
+<%- include("../partials/header") %>
+
+<h1>My shows</h1>
+
+<% if (message) { %>
+<p class="message"><%= message %></p>
+<% } %>
+
+<p><a class="button" href="/shows/new">Add show</a></p>
+
+<form class="filters" method="GET" action="/shows">
+  <div>
+    <label for="q">Search</label>
+    <input id="q" name="q" maxlength="<%= schema.q.max %>" value="<%= filters.q || "" %>" />
+  </div>
+  <% for (const name of ["type", "status", "sort", "order"]) { %>
+  <div>
+    <label for="<%= name %>"><%= schema[name].label %></label>
+    <select id="<%= name %>" name="<%= name %>">
+      <option value="">Any</option>
+      <% for (const value of schema[name].values) { %>
+      <option value="<%= value %>" <%= filters[name] === value ? "selected" : "" %>><%= value %></option>
+      <% } %>
+    </select>
+  </div>
+  <% } %>
+  <div>
+    <button type="submit">Apply</button>
+  </div>
+</form>
+
+<p><a href="/shows">Reset filters</a> · Found: <%= shows.length %></p>
+
+<div class="table-wrapper">
+  <table>
+    <tr>
+      <th>Title</th>
+      <th>Type</th>
+      <th>Year</th>
+      <th>Genres</th>
+      <th>Status</th>
+      <th>Rating</th>
+    </tr>
+    <% for (const show of shows) { %>
+    <tr>
+      <td><a href="/shows/<%= show.id %>"><%= show.title %></a></td>
+      <td><%= show.type %></td>
+      <td><%= show.year %></td>
+      <td><%= show.genres.join(", ") %></td>
+      <td><%= show.status %></td>
+      <td><%= show.rating || "-" %></td>
+    </tr>
+    <% } %>
+  </table>
+</div>
+
+<%- include("../partials/footer") %>

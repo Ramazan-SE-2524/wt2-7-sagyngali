@@ -1,24 +1,15 @@
 # wt2-7-sagyngali
 
 **Variant 7 — Movie and TV Watchlist**
-Assignment 1: Server-Side Programming Fundamentals with Node.js
+Assignment 2: Web Application Architecture with Express
 
 Author: Ramazan Sagyngali · Student ID: 250801
-Group - SE-2524
 
 ## About
 
-A small web service written with plain Node.js (no Express, no packages).
-The user enters a TV show's episodes, episode length, hours per day and a start date.
-The server validates the input, calculates the **binge time** and saves every result
-to `data/history.json`.
-
-The calculator returns:
-
-- total watch time (h:min)
-- days needed
-- finish date
-- category: **weekend** (≤ 2 days), **week** (3–7 days), **long run** (8+ days)
+A web application written with Express 5 and EJS. The user keeps a list of movies and series:
+adds, edits, deletes, searches, filters and sorts them. The binge time calculator from
+Assignment 1 is one more page. Data is stored in `data/shows.json`.
 
 ## How to install and run
 
@@ -34,101 +25,114 @@ npm start
 
 Then open http://localhost:3000
 
-For development (restarts on every save):
-
-```bash
-npm run dev
-```
+For development (restarts when the code changes): `npm run dev`
 
 ## Environment variables
 
-| Variable | Default | Description                |
-| -------- | ------- | -------------------------- |
-| `PORT`   | `3000`  | Port the server listens on |
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Port the server listens on |
 
-See `.env.example`.
+## Pages
 
-## Endpoints
+| Method | Path | Purpose | Success | Errors |
+|---|---|---|---|---|
+| GET | `/` | Home | 200 | — |
+| GET | `/about` | Name, student ID, variant | 200 | — |
+| GET | `/shows` | List with search, filter and sort | 200 | 400 |
+| GET | `/shows/new` | Empty form | 200 | — |
+| POST | `/shows` | Create | 303 to `/shows/:id` | 400, 409 |
+| GET | `/shows/:id` | Details | 200 | 404 |
+| GET | `/shows/:id/edit` | Filled form | 200 | 404 |
+| POST | `/shows/:id` | Update | 303 to `/shows/:id` | 400, 404, 409 |
+| POST | `/shows/:id/delete` | Delete after `confirm()` | 303 to `/shows` | 404 |
+| GET | `/calculator` | Binge time calculator | 200 | 400 |
 
-| Method       | Path             | Input                                                          | Success                       | Errors                                 |
-| ------------ | ---------------- | -------------------------------------------------------------- | ----------------------------- | -------------------------------------- |
-| GET          | `/`              | —                                                              | 200, HTML form                | —                                      |
-| GET          | `/style.css`     | —                                                              | 200, CSS                      | —                                      |
-| POST         | `/calculate`     | form body (`x-www-form-urlencoded`)                            | 200, HTML result page         | 400 form with errors, 413 body > 10 KB |
-| GET          | `/api/calculate` | query: `episodes`, `episodeLength`, `hoursPerDay`, `startDate` | 200, JSON result              | 400 JSON `ValidationError`             |
-| GET          | `/api/history`   | `?limit=` (1–100, default 20)                                  | 200, JSON array, newest first | 400 invalid limit                      |
-| DELETE       | `/api/history`   | —                                                              | 204, empty body               | —                                      |
-| GET          | `/about`         | —                                                              | 200, HTML about page          | —                                      |
-| any          | unknown path     | —                                                              | —                             | 404 (HTML, or JSON for `/api/...`)     |
-| wrong method | known path       | —                                                              | —                             | 405 with `Allow` header                |
+## JSON endpoints
 
-Example: `GET /api/calculate?episodes=8&episodeLength=50&hoursPerDay=4&startDate=2026-12-10`
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| GET | `/api/shows` | 200, array, same filters as the page | 400 |
+| GET | `/api/shows/:id` | 200, object | 404 |
+| GET | `/api/calculate` | 200, calculator result | 400 |
 
-```json
-{
-  "input": {
-    "episodes": 8,
-    "episodeLength": 50,
-    "hoursPerDay": 4,
-    "startDate": "2026-12-10"
-  },
-  "result": {
-    "totalMinute": 400,
-    "totalTime": "6:40",
-    "daysNeeded": 2,
-    "finishDate": "2026-12-11",
-    "category": "weekend"
-  },
-  "calculatedAt": "2026-12-16T14:27:00.000Z"
-}
-```
+## Search, filter and sort
 
-## Validation rules
+| Parameter | Values |
+|---|---|
+| `q` | text, searches in title and genres |
+| `type` | `movie`, `series` |
+| `status` | `plan`, `watching`, `done`, `dropped` |
+| `sort` | `title`, `year`, `rating` |
+| `order` | `asc`, `desc` |
 
-The same limits are used in the HTML form and on the server.
+Example: `/shows?type=series&sort=year&order=desc`. Any other value returns 400.
 
-| Field           | Rule                             |
-| --------------- | -------------------------------- |
-| `episodes`      | whole number, 1–5000             |
-| `episodeLength` | whole number, 1–600 minutes      |
-| `hoursPerDay`   | 0.5–24, step 0.5                 |
-| `startDate`     | real date in format `YYYY-MM-DD` |
+## Fields of a show
+
+| Field | Rule |
+|---|---|
+| `title` | text, 2–200 characters |
+| `type` | `movie` or `series` |
+| `year` | whole number, 1888–2100 |
+| `genres` | at least one, separated by commas |
+| `status` | `plan`, `watching`, `done`, `dropped` |
+| `rating` | whole number 1–10, optional |
+
+## Business rule
+
+The same show cannot be added twice. If a show with the same title (upper and lower case are equal)
+and the same year already exists, the service throws a conflict error and the server answers
+**409 Conflict**. The form is shown again with a message and the entered values.
+The rule works for create and update and is in `services/shows.service.js`.
 
 ## Project structure
 
 ```
-server.js              server, routing, logging, HTML pages
-lib/calculator.js      pure function: input -> result
-lib/validate.js        validation, returns { ok, values, errors }
-lib/storage.js         reads and writes data/history.json (fs/promises, write queue)
-lib/http-utils.js      sendHtml, sendJson, readBody, parseQuery
-public/index.html      form page
-public/style.css       styles
-tests/calculator.test.js
+server.js          starts the server
+app.js             creates and configures the app
+routes/            which URL calls which function
+controllers/       reads req, sends res
+services/          search, sort, business rule
+models/            shows.repository.js (JSON file), show.schema.js (field rules)
+middlewares/       logger, validate, load-item, not-found, error-handler
+views/             EJS pages and partials
+public/            styles
+lib/               calculator and its validation from A1, create-error.js
+data/shows.json    data
+tests/             calculator tests from A1
 ```
 
 ## Screenshots
 
-Form:
+List with filters:
 
-![Form](screenshots/form.png)
+![List](screenshots/a2-list-filters.png)
 
-Result page:
+Form with errors (400):
 
-![Result](screenshots/result.png)
+![Form errors](screenshots/a2-form-errors.png)
 
-Validation errors (400):
+Business rule (409):
 
-![Errors](screenshots/error-400.png)
+![Conflict](screenshots/a2-conflict-409.png)
 
-Postman, `GET /api/calculate`:
+Details:
 
-![Postman](screenshots/postman-calculate.png)
+![Details](screenshots/a2-details.png)
+
+404 page:
+
+![404](screenshots/a2-404.png)
+
+`<script>` test, the title is shown as text and no alert appears:
+
+![Script test](screenshots/a2-script-test.png)
 
 ## Decisions
 
-The card for variant 7 does not give the border for "week", so I chose 3–7 days (one week); 8 days and more is "long run".
-The start day counts as the first day of watching, so the finish date is start date + (days needed − 1).
-Dates are calculated in UTC so the time zone of the computer cannot move the date by one day.
-Hours per day must be a multiple of 0.5, so `hours × 60` is always a whole number of minutes.
-Writes to `history.json` go through a promise queue, so two requests at the same time cannot overwrite each other.
+Only the repository works with the JSON file, so in Assignment 3 only this layer changes to PostgreSQL.
+The services do not know about HTTP: they throw an error with a name, and the error handler turns the name into a status code.
+One schema is used for create, for update and for the limits in the HTML form, so the client and server rules are always the same.
+Reads and writes of the file go through a queue, so requests at the same time do not lose data.
+Genres are one text field separated by commas, because it is simple for the user and is stored as an array.
