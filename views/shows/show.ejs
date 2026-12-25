@@ -1,0 +1,27 @@
+<%- include("../partials/header") %>
+
+<% if (message) { %>
+<p class="message"><%= message %></p>
+<% } %>
+
+<h1><%= show.title %></h1>
+
+<ul>
+  <li>Type: <%= show.type %></li>
+  <li>Year: <%= show.year %></li>
+  <li>Genres: <%= show.genres.join(", ") %></li>
+  <li>Status: <%= show.status %></li>
+  <li>Rating: <%= show.rating || "-" %></li>
+  <li>Created: <%= show.createdAt.slice(0, 10) %></li>
+  <li>Updated: <%= show.updatedAt.slice(0, 10) %></li>
+</ul>
+
+<p><a class="button" href="/shows/<%= show.id %>/edit">Edit</a></p>
+
+<form method="POST" action="/shows/<%= show.id %>/delete" onsubmit="return confirm('Delete this show?')">
+  <button class="danger" type="submit">Delete</button>
+</form>
+
+<p><a href="/shows">Back to shows</a></p>
+
+<%- include("../partials/footer") %>
