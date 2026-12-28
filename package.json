@@ -5,8 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "start:broken": "node -e \"process.env.PORT=3001; process.env.TVMAZE_URL='http://localhost:3999'; require('./server')\"",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:setup": "node db/setup.js"
   },
   "repository": {
     "type": "git",
@@ -21,7 +23,9 @@
   },
   "homepage": "https://github.com/Ramazan-SE-2524/wt2-7-sagyngali#readme",
   "dependencies": {
+    "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   }
 }
