@@ -32,4 +32,12 @@ Tool: Claude (Anthropic)
 
  -Prepared me for a new topic
 
+## Assignment 3
 
+Tool: Claude (Anthropic)
+
+- AI explain me each task step by step
+
+- it helped me to me set up PostgresSQL
+
+- fixed my code and debug it

@@ -16,6 +16,16 @@
   <li>Updated: <%= show.updatedAt.slice(0, 10) %></li>
 </ul>
 
+<h2>Reviews</h2>
+<% if (show.reviews.length === 0) { %>
+<p>No reviews yet.</p>
+<% } %>
+<ul>
+  <% for (const review of show.reviews) { %>
+  <li><%= review.author %>, <%= review.score %>/10: <%= review.text %></li>
+  <% } %>
+</ul>
+
 <p><a class="button" href="/shows/<%= show.id %>/edit">Edit</a></p>
 
 <form method="POST" action="/shows/<%= show.id %>/delete" onsubmit="return confirm('Delete this show?')">
