@@ -1,138 +1,198 @@
 # wt2-7-sagyngali
 
 **Variant 7 — Movie and TV Watchlist**
-Assignment 2: Web Application Architecture with Express
+Assignment 3: PostgreSQL and External API Integration
 
 Author: Ramazan Sagyngali · Student ID: 250801
 
 ## About
 
-A web application written with Express 5 and EJS. The user keeps a list of movies and series:
-adds, edits, deletes, searches, filters and sorts them. The binge time calculator from
-Assignment 1 is one more page. Data is stored in `data/shows.json`.
+A watchlist of movies and series written with Express 5, EJS and PostgreSQL. It has web pages from
+Assignment 2 and a JSON API for shows, reviews, a report and data from the TVMaze API.
 
 ## How to install and run
 
-Requirements: Node.js (LTS), npm.
+Requirements: Node.js (LTS), npm, PostgreSQL 13 or newer.
+
+1. Create an empty database, for example `watchlist`.
+2. Run:
 
 ```bash
 git clone https://github.com/Ramazan-SE-2524/wt2-7-sagyngali.git
 cd wt2-7-sagyngali
 npm install
+```
+
+3. Copy `.env.example` to `.env` and write your own database user and password.
+4. Run:
+
+```bash
+npm run db:setup
 npm test
 npm start
 ```
 
 Then open http://localhost:3000
 
-For development (restarts when the code changes): `npm run dev`
+`npm run db:setup` deletes the old tables and creates them again with the seed data.
 
 ## Environment variables
 
-| Variable | Default | Description |
+| Variable | Description |
+|---|---|
+| `PORT` | Port of the server, default 3000 |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `TVMAZE_URL` | Base URL of the external API, `https://api.tvmaze.com` |
+
+## ER diagram
+
+```mermaid
+erDiagram
+  shows ||--o{ show_genres : has
+  genres ||--o{ show_genres : has
+  shows ||--o{ reviews : has
+
+  shows {
+    uuid id PK
+    text title
+    text type
+    integer year
+    text status
+    integer rating
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  genres {
+    bigint id PK
+    text name UK
+    timestamptz created_at
+  }
+  show_genres {
+    bigint id PK
+    uuid show_id FK
+    bigint genre_id FK
+    timestamptz created_at
+  }
+  reviews {
+    uuid id PK
+    uuid show_id FK
+    text author
+    integer score
+    text text
+    timestamptz created_at
+  }
+```
+
+The same diagram from pgAdmin:
+
+![ERD](screenshots/erd.png)
+
+- `shows` and `reviews` are **1:N**: one show has many reviews.
+- `shows` and `genres` are **M:N** through the link table `show_genres`.
+
+## ON DELETE choices
+
+| Foreign key | ON DELETE | Why |
 |---|---|---|
-| `PORT` | `3000` | Port the server listens on |
+| `show_genres.show_id` | CASCADE | A link has no meaning without its show |
+| `show_genres.genre_id` | RESTRICT | A genre that is in use must not disappear |
+| `reviews.show_id` | RESTRICT | Reviews are written by people and must not be lost by accident |
 
-## Pages
+## Constraints and indexes
 
-| Method | Path | Purpose | Success | Errors |
-|---|---|---|---|---|
-| GET | `/` | Home | 200 | — |
-| GET | `/about` | Name, student ID, variant | 200 | — |
-| GET | `/shows` | List with search, filter and sort | 200 | 400 |
-| GET | `/shows/new` | Empty form | 200 | — |
-| POST | `/shows` | Create | 303 to `/shows/:id` | 400, 409 |
-| GET | `/shows/:id` | Details | 200 | 404 |
-| GET | `/shows/:id/edit` | Filled form | 200 | 404 |
-| POST | `/shows/:id` | Update | 303 to `/shows/:id` | 400, 404, 409 |
-| POST | `/shows/:id/delete` | Delete after `confirm()` | 303 to `/shows` | 404 |
-| GET | `/calculator` | Binge time calculator | 200 | 400 |
+- CHECK: `type`, `status`, `year` 1888–2100, `rating` and `score` 1–10, length of texts.
+- UNIQUE: title and year of a show, name of a genre, pair `(show_id, genre_id)`, pair `(show_id, author)`.
+- Indexes: every foreign key, and a trigram index on `shows.title` for the search with `ILIKE '%text%'`.
 
-## JSON endpoints
+## Why pg
+
+I use `pg` with parameterized queries, because the SQL is visible and easy to explain.
+One pool is used by the whole application and is closed on SIGINT and SIGTERM.
+
+## API endpoints
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| GET | `/api/shows` | 200, array, same filters as the page | 400 |
-| GET | `/api/shows/:id` | 200, object | 404 |
-| GET | `/api/calculate` | 200, calculator result | 400 |
+| GET | `/api/shows` with `q`, `type`, `status`, `sort`, `order`, `page`, `limit` (≤ 50) | 200, `{ data, meta }` | 400 |
+| GET | `/api/shows/:id` | 200, show with reviews | 400, 404 |
+| GET | `/api/shows/:id?include=external` | 200, show with TVMaze data | 400, 404 |
+| POST | `/api/shows` | 201, header `Location` | 400, 409 |
+| PUT | `/api/shows/:id` | 200 | 400, 404, 409 |
+| DELETE | `/api/shows/:id` | 204 | 400, 404, 409 if the show has reviews |
+| GET | `/api/shows/:id/reviews` | 200 | 400, 404 |
+| POST | `/api/shows/:id/reviews` | 201 | 400, 404, 409 |
+| GET | `/api/reports/genres` with `from`, `to` | 200 | 400 |
+| GET | `/api/external/shows?q=` | 200 | 400, 404, 502, 504 |
+| GET | `/api/calculate` | 200 | 400 |
 
-## Search, filter and sort
+## Pages
 
-| Parameter | Values |
+`/`, `/about`, `/shows`, `/shows/new`, `/shows/:id`, `/shows/:id/edit`, `/calculator`
+
+## Database errors
+
+| PostgreSQL code | HTTP |
 |---|---|
-| `q` | text, searches in title and genres |
-| `type` | `movie`, `series` |
-| `status` | `plan`, `watching`, `done`, `dropped` |
-| `sort` | `title`, `year`, `rating` |
-| `order` | `asc`, `desc` |
+| 23505 unique violation | 409 |
+| 23503 foreign key violation | 409 on delete, 400 for an unknown reference |
+| 23514 check violation | 400 |
+| 22P02 invalid input syntax | 400 |
 
-Example: `/shows?type=series&sort=year&order=desc`. Any other value returns 400.
+The database message is written only to the server log.
 
-## Fields of a show
+## Transaction
 
-| Field | Rule |
-|---|---|
-| `title` | text, 2–200 characters |
-| `type` | `movie` or `series` |
-| `year` | whole number, 1888–2100 |
-| `genres` | at least one, separated by commas |
-| `status` | `plan`, `watching`, `done`, `dropped` |
-| `rating` | whole number 1–10, optional |
+Creating a show changes two tables: `shows` and `show_genres`. Both inserts run between `BEGIN` and `COMMIT`.
+If the second step fails, `ROLLBACK` cancels everything and the show is not saved.
 
-## Business rule
+To see it, send `POST /api/shows` with a genre longer than 30 characters. The show is inserted first,
+then the genre breaks a CHECK constraint. The answer is 400 and the show is not in the list.
 
-The same show cannot be added twice. If a show with the same title (upper and lower case are equal)
-and the same year already exists, the service throws a conflict error and the server answers
-**409 Conflict**. The form is shown again with a message and the entered values.
-The rule works for create and update and is in `services/shows.service.js`.
+## Report
 
-## Project structure
+Average review score for every genre:
 
-```
-server.js          starts the server
-app.js             creates and configures the app
-routes/            which URL calls which function
-controllers/       reads req, sends res
-services/          search, sort, business rule
-models/            shows.repository.js (JSON file), show.schema.js (field rules)
-middlewares/       logger, validate, load-item, not-found, error-handler
-views/             EJS pages and partials
-public/            styles
-lib/               calculator and its validation from A1, create-error.js
-data/shows.json    data
-tests/             calculator tests from A1
+```sql
+SELECT g.name AS genre,
+       count(DISTINCT sg.show_id)::int AS "showCount",
+       count(r.id)::int AS "reviewCount",
+       round(avg(r.score), 1)::float AS "averageScore"
+FROM genres g
+JOIN show_genres sg ON sg.genre_id = g.id
+JOIN reviews r ON r.show_id = sg.show_id
+WHERE ($1::date IS NULL OR r.created_at >= $1::date)
+  AND ($2::date IS NULL OR r.created_at < $2::date + 1)
+GROUP BY g.id, g.name
+ORDER BY "averageScore" DESC, genre;
 ```
 
-## Screenshots
+INNER JOIN is used, because a genre without reviews has no average score.
 
-List with filters:
+## External API
+
+[TVMaze](https://www.tvmaze.com/api), no key. The client is in `services/tvmaze.client.js`.
+
+- Fields: `title`, `year`, `genres`, `language`, `status`, `rating`, `poster`, `url`, `episodeCount`, `totalHours`.
+- `episodeCount` and `totalHours` are calculated on the server.
+- Timeout is 5 seconds (504). An error or invalid JSON from TVMaze gives 502, nothing found gives 404.
+- Successful answers are kept in memory for 10 minutes. The log line `TVMaze request` appears only when the API is really called.
+- `GET /api/shows/:id?include=external` adds this data to a series. If TVMaze is not available, `external` is `null`.
+
+## Postman
+
+Import both files from `postman/` and choose the environment **Watchlist local**.
+For the 502 test run a second server with a wrong TVMaze address in another terminal:
+
+```bash
+npm run start:broken
+```
+
+Then run the whole collection in its order.
+
+![Postman run](screenshots/a3-postman.png)
+
+## Screenshots of the pages
 
 ![List](screenshots/a2-list-filters.png)
 
-Form with errors (400):
-
 ![Form errors](screenshots/a2-form-errors.png)
-
-Business rule (409):
-
-![Conflict](screenshots/a2-conflict-409.png)
-
-Details:
-
-![Details](screenshots/a2-details.png)
-
-404 page:
-
-![404](screenshots/a2-404.png)
-
-`<script>` test, the title is shown as text and no alert appears:
-
-![Script test](screenshots/a2-script-test.png)
-
-## Decisions
-
-Only the repository works with the JSON file, so in Assignment 3 only this layer changes to PostgreSQL.
-The services do not know about HTTP: they throw an error with a name, and the error handler turns the name into a status code.
-One schema is used for create, for update and for the limits in the HTML form, so the client and server rules are always the same.
-Reads and writes of the file go through a queue, so requests at the same time do not lose data.
-Genres are one text field separated by commas, because it is simple for the user and is stored as an array.
