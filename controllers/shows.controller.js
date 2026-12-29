@@ -67,12 +67,28 @@ async function remove(req, res) {
 }
 
 async function listJson(req, res) {
-  const shows = await showsService.getShows(req.validated);
-  res.json(shows);
+  res.json(await showsService.getShowsPage(req.validated));
 }
 
-function showJson(req, res) {
+async function showJson(req, res) {
+  if (req.validated.include === "external") {
+    return res.json(await showsService.addExternal(req.item));
+  }
   res.json(req.item);
+}
+
+async function createJson(req, res) {
+  const newShow = await showsService.createShow(req.validated);
+  res.status(201).location("/api/shows/" + newShow.id).json(newShow);
+}
+
+async function updateJson(req, res) {
+  res.json(await showsService.updateShow(req.item, req.validated));
+}
+
+async function removeJson(req, res) {
+  await showsService.deleteShow(req.item.id);
+  res.status(204).end();
 }
 
 module.exports = {
@@ -87,4 +103,7 @@ module.exports = {
   remove,
   listJson,
   showJson,
+  createJson,
+  updateJson,
+  removeJson,
 };
